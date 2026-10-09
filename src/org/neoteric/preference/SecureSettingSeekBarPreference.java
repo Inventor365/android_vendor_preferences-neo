@@ -18,7 +18,7 @@ package org.neoteric.preference;
 import android.content.Context;
 import android.util.AttributeSet;
 
-public class SecureSettingSeekBarPreference extends CustomSeekBarPreference {
+public class SecureSettingSeekBarPreference extends ProperSeekBarPreference {
 
     public SecureSettingSeekBarPreference(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
