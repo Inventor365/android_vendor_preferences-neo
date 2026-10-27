@@ -74,6 +74,7 @@
         android:layout_marginStart="16dp"
         android:gravity="center_vertical|end"
         android:focusable="false"
-        android:clickable="false" 
-	android:theme="@style/Theme.Material3.DynamicColors.DayNight"/>
+        android:clickable="false"
+        android:theme="@style/Theme.Material3.DynamicColors.DayNight"
+        style="@style/SettingslibSwitchStyle.Expressive"/>
 </LinearLayout>
