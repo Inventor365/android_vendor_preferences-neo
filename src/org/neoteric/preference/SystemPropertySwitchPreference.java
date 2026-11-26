@@ -19,36 +19,38 @@
 package org.neoteric.preference;
 
 import android.content.Context;
+import android.os.SystemProperties;
 import android.util.AttributeSet;
 
-import androidx.preference.SwitchPreference;
+import com.android.settingslib.development.SystemPropPoker;
 
-public class SystemPropertySwitchPreference extends SwitchPreference {
+public class SystemPropertySwitchPreference extends SelfRemovingSwitchPreference {
 
     public SystemPropertySwitchPreference(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
-        setPreferenceDataStore(new SystemPropertiesStore());
     }
 
     public SystemPropertySwitchPreference(Context context, AttributeSet attrs) {
         super(context, attrs);
-        setPreferenceDataStore(new SystemPropertiesStore());
     }
 
     public SystemPropertySwitchPreference(Context context) {
         super(context);
-        setPreferenceDataStore(new SystemPropertiesStore());
     }
 
     @Override
-    protected void onSetInitialValue(boolean restoreValue, Object defaultValue) {
-        if (defaultValue != null) {
-            setChecked(restoreValue ? getPersistedBoolean((Boolean) defaultValue)
-                    : (Boolean) defaultValue);
-        } else {
-            // Handle the case where defaultValue is null
-            // You can set a default boolean value here or handle it according to your application's logic
-            setChecked(false); // For example, setting it to false as default
-        }
+    protected boolean isPersisted() {
+        return !SystemProperties.get(getKey(), "").isEmpty();
+    }
+
+    @Override
+    protected void putBoolean(String key, boolean value) {
+        SystemProperties.set(key, Boolean.toString(value));
+        SystemPropPoker.getInstance().poke();
+    }
+
+    @Override
+    protected boolean getBoolean(String key, boolean defaultValue) {
+        return SystemProperties.getBoolean(key, defaultValue);
     }
 }
