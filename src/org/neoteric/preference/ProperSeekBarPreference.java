@@ -104,7 +104,7 @@ public class ProperSeekBarPreference extends Preference implements Slider.OnChan
         String defaultValue = attrs.getAttributeValue(ANDROIDNS, "defaultValue");
         mDefaultValueExists = defaultValue != null && !defaultValue.isEmpty();
         if (mDefaultValueExists) {
-            mDefaultValue = getLimitedValue(Integer.parseInt(defaultValue));
+            mDefaultValue = snapToStep(getLimitedValue(Integer.parseInt(defaultValue)));
             mValue = mDefaultValue;
         } else {
             mValue = mMinValue;
@@ -132,15 +132,24 @@ public class ProperSeekBarPreference extends Preference implements Slider.OnChan
         super.onBindViewHolder(holder);
 
         mSlider = (Slider) holder.findViewById(R.id.slider);
-        mSlider.setValueTo(mMaxValue);
+        // Detach listeners from any recycled ViewHolder before reconfiguring bounds/step/value.
+        mSlider.clearOnChangeListeners();
+        mSlider.clearOnSliderTouchListeners();
+        // Reset stepSize first so updating bounds/value never trips BaseSlider.validateValues()
+        // against a recycled stepSize or a value persisted with a finer step (e.g. from PLEnhanced).
+        mSlider.setStepSize(0f);
         mSlider.setValueFrom(mMinValue);
-        mSlider.setValue(mValue);
+        mSlider.setValueTo(mMaxValue);
+        final int sliderValue = snapToStep(getLimitedValue(mValue));
+        mValue = sliderValue;
+        mSlider.setValue(sliderValue);
         mSlider.setEnabled(isEnabled());
         mSlider.setLabelBehavior(LabelFormatter.LABEL_GONE);
         mSlider.setTickVisible(false);
-        if (mInterval > 0) {
+        if (mInterval > 0 && (mMaxValue - mMinValue) % mInterval == 0
+                && (sliderValue - mMinValue) % mInterval == 0) {
             mSlider.setStepSize(mInterval);
-        } else {
+        } else if (mInterval <= 0) {
             Log.w(TAG, "Step size is zero or invalid: " + mInterval);
         }
 
@@ -199,6 +208,15 @@ public class ProperSeekBarPreference extends Preference implements Slider.OnChan
 
     protected int getLimitedValue(int v) {
         return v < mMinValue ? mMinValue : (v > mMaxValue ? mMaxValue : v);
+    }
+
+    protected int snapToStep(int v) {
+        v = getLimitedValue(v);
+        if (mInterval > 1 && (mMaxValue - mMinValue) % mInterval == 0) {
+            int steps = Math.round((float) (v - mMinValue) / mInterval);
+            v = getLimitedValue(mMinValue + steps * mInterval);
+        }
+        return v;
     }
 
 
@@ -313,7 +331,7 @@ public class ProperSeekBarPreference extends Preference implements Slider.OnChan
     @Override
     protected void onSetInitialValue(boolean restoreValue, Object defaultValue) {
         if (restoreValue)
-            mValue = getPersistedInt(mValue);
+            mValue = snapToStep(getLimitedValue(getPersistedInt(mValue)));
     }
 
     @Override
@@ -355,14 +373,14 @@ public class ProperSeekBarPreference extends Preference implements Slider.OnChan
     }
 
     public void setValue(int newValue) {
-        mValue = getLimitedValue(newValue);
+        mValue = snapToStep(newValue);
         if (mSlider != null) mSlider.setValue(mValue);
         onValueChange(mSlider, mValue, false);
         notifyChanged();
     }
 
     public void setValue(int newValue, boolean update) {
-        newValue = getLimitedValue(newValue);
+        newValue = snapToStep(newValue);
         if (mValue != newValue) {
             if (!callChangeListener(newValue))
                 return;
